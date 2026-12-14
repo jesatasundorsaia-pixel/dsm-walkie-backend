@@ -3,21 +3,27 @@ const express = require("express");
 const { AccessToken } = require("livekit-server-sdk");
 
 const app = express();
+app.use(express.json());
 
+// CORS configuration
 app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
   next();
 });
 
-app.use(express.json());
-
 const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.LIVEKIT_API_KEY;
-const API_SECRET = process.env.LIVEKIT_API_SECRET;
 
+const LIVEKIT_URL = process.env.LIVEKIT_URL;
+const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY;
+const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET;
+
+// Home route
 app.get("/", (req, res) => {
   res.json({
     app: "DSM Walkie Talkie",
@@ -25,26 +31,42 @@ app.get("/", (req, res) => {
   });
 });
 
+// Health check
+app.get("/health", (req, res) => {
+  res.json({ status: "healthy" });
+});
+
+// Generate LiveKit token
 app.post("/token", async (req, res) => {
   try {
     const { memberId, room } = req.body;
 
     if (!memberId || !/^[a-zA-Z0-9_-]{3,30}$/.test(memberId)) {
-      return res.status(400).json({ error: "Invalid Member ID" });
+      return res.status(400).json({
+        error: "Invalid Member ID"
+      });
     }
 
     if (room !== "dsm-main") {
-      return res.status(403).json({ error: "Invalid room" });
+      return res.status(403).json({
+        error: "Invalid room"
+      });
     }
 
-    if (!API_KEY || !API_SECRET) {
-      return res.status(500).json({ error: "Credentials missing" });
+    if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
+      return res.status(500).json({
+        error: "LiveKit configuration missing"
+      });
     }
 
-    const token = new AccessToken(API_KEY, API_SECRET, {
-      identity: memberId,
-      ttl: "1h"
-    });
+    const token = new AccessToken(
+      LIVEKIT_API_KEY,
+      LIVEKIT_API_SECRET,
+      {
+        identity: memberId,
+        ttl: "1h"
+      }
+    );
 
     token.addGrant({
       roomJoin: true,
@@ -53,17 +75,22 @@ app.post("/token", async (req, res) => {
       canSubscribe: true
     });
 
+    const jwt = await token.toJwt();
+
     res.json({
-      token: await token.toJwt(),
-      serverUrl: process.env.LIVEKIT_URL
+      token: jwt,
+      serverUrl: LIVEKIT_URL
     });
 
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Token generation failed" });
+    console.error("Token Error:", error);
+
+    res.status(500).json({
+      error: "Token generation failed"
+    });
   }
 });
 
 app.listen(PORT, () => {
-  console.log("DSM Backend running on " + PORT);
+  console.log("DSM Walkie Talkie Backend running on port " + PORT);
 });
