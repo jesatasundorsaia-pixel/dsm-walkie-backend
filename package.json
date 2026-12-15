@@ -2,7 +2,6 @@
 {
   "name": "dsm-walkie-backend",
   "version": "2.0.0",
-  "description": "DSM Secure Walkie Talkie Backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
