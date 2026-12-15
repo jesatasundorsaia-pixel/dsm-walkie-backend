@@ -4,98 +4,70 @@ const { AccessToken } = require("livekit-server-sdk");
 const crypto = require("crypto");
 
 const app = express();
-
 app.use(express.json({ limit: "10kb" }));
 
 app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type");
-
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
-  }
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
 
 const PORT = process.env.PORT || 3000;
-
 const LIVEKIT_URL = process.env.LIVEKIT_URL;
 const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY;
 const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET;
 
-let sharedPassword = process.env.DSM_SHARED_PASSWORD;
-const ownerSecret = process.env.DSM_OWNER_SECRET;
+const ROOM = "dsm-main";
+const online = new Map();
+const offline = [];
+const MAX_OFFLINE = 30;
 
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string") {
-    return false;
+function cleanOld() {
+  const now = Date.now();
+  for (const [id, member] of online) {
+    if (now - member.lastSeen > 65000) {
+      markOffline(id);
+    }
   }
-
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-
-  return x.length === y.length &&
-    crypto.timingSafeEqual(x, y);
 }
 
-function validUsername(username) {
-  return typeof username === "string" &&
-    /^[a-zA-Z0-9_-]{3,20}$/.test(username);
-}
+function markOffline(id) {
+  const member = online.get(id);
+  if (!member) return;
 
-// Home
-app.get("/", (req, res) => {
-  res.json({
-    app: "DSM Walkie Talkie",
-    status: "Backend Online"
+  online.delete(id);
+  offline.unshift({
+    username: member.username,
+    leftAt: Date.now()
   });
+
+  offline.splice(MAX_OFFLINE);
+}
+
+app.get("/", (req, res) => {
+  res.json({ app: "DSM Walkie Talkie", status: "Backend Online" });
 });
 
-// Health
 app.get("/health", (req, res) => {
   res.json({ status: "healthy" });
 });
 
-// Safe configuration check
-app.get("/config-check", (req, res) => {
-  res.json({
-    passwordConfigured: Boolean(sharedPassword),
-    livekitConfigured: Boolean(
-      LIVEKIT_URL && LIVEKIT_API_KEY && LIVEKIT_API_SECRET
-    ),
-    ownerConfigured: Boolean(ownerSecret),
-    backend: "DSM Walkie Talkie"
-  });
-});
-
-// Join room
+// Generate token using username only
 app.post("/token", async (req, res) => {
   try {
-    const { username, password, room } = req.body;
+    const { username, room } = req.body;
 
-    if (!validUsername(username)) {
-      return res.status(400).json({
-        error: "Invalid username"
-      });
+    if (
+      typeof username !== "string" ||
+      !/^[a-zA-Z0-9_-]{3,20}$/.test(username)
+    ) {
+      return res.status(400).json({ error: "Invalid username" });
     }
 
-    if (room !== "dsm-main") {
-      return res.status(403).json({
-        error: "Invalid room"
-      });
-    }
-
-    if (!sharedPassword) {
-      return res.status(503).json({
-        error: "Room password is not configured on backend"
-      });
-    }
-
-    if (!safeEqual(password, sharedPassword)) {
-      return res.status(401).json({
-        error: "Incorrect room password"
-      });
+    if (room !== ROOM) {
+      return res.status(403).json({ error: "Invalid room" });
     }
 
     if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
@@ -118,69 +90,81 @@ app.post("/token", async (req, res) => {
 
     token.addGrant({
       roomJoin: true,
-      room: "dsm-main",
+      room: ROOM,
       canPublish: true,
       canSubscribe: true
     });
 
-    return res.json({
+    res.json({
       token: await token.toJwt(),
-      serverUrl: LIVEKIT_URL
+      serverUrl: LIVEKIT_URL,
+      identity
     });
-
   } catch (error) {
-    console.error("Token Error:", error.message);
-
-    return res.status(500).json({
-      error: "Token generation failed"
-    });
+    console.error("Token error:", error.message);
+    res.status(500).json({ error: "Token generation failed" });
   }
 });
 
-// Owner password change
-app.post("/owner/change-password", (req, res) => {
-  try {
-    const { ownerSecret: suppliedSecret, newPassword } = req.body;
+// Join presence
+app.post("/presence/join", (req, res) => {
+  const { id, username } = req.body;
 
-    if (!ownerSecret || !safeEqual(suppliedSecret, ownerSecret)) {
-      return res.status(403).json({
-        error: "Owner authentication failed"
-      });
-    }
-
-    if (
-      typeof newPassword !== "string" ||
-      newPassword.length < 8 ||
-      newPassword.length > 128
-    ) {
-      return res.status(400).json({
-        error: "Password must be 8-128 characters"
-      });
-    }
-
-    sharedPassword = newPassword;
-
-    return res.json({
-      success: true,
-      message: "Password changed successfully"
-    });
-
-  } catch (error) {
-    console.error("Password change error:", error.message);
-
-    return res.status(500).json({
-      error: "Password change failed"
-    });
+  if (
+    typeof id !== "string" ||
+    typeof username !== "string" ||
+    !/^[a-zA-Z0-9_-]{3,20}$/.test(username)
+  ) {
+    return res.status(400).json({ error: "Invalid presence data" });
   }
+
+  const existing = online.get(id);
+
+  if (!existing) {
+    offline.splice(
+      offline.findIndex(m => m.username === username),
+      1
+    );
+
+    online.set(id, {
+      username,
+      joinedAt: Date.now(),
+      lastSeen: Date.now()
+    });
+  } else {
+    existing.lastSeen = Date.now();
+  }
+
+  res.json({ success: true });
 });
 
-// Startup configuration diagnostics (never log secret values)
-console.log("DSM Backend Starting...");
-console.log("Room password configured:", Boolean(sharedPassword));
-console.log("LiveKit configured:", Boolean(
-  LIVEKIT_URL && LIVEKIT_API_KEY && LIVEKIT_API_SECRET
-));
-console.log("Owner configured:", Boolean(ownerSecret));
+// Heartbeat and presence list
+app.get("/presence", (req, res) => {
+  cleanOld();
+
+  res.json({
+    online: Array.from(online.entries()).map(([id, m]) => ({
+      id,
+      username: m.username,
+      joinedAt: m.joinedAt
+    })),
+    offline: offline.map(m => ({
+      username: m.username,
+      leftAt: m.leftAt
+    }))
+  });
+});
+
+// Leave room
+app.post("/presence/leave", (req, res) => {
+  const { id } = req.body;
+
+  if (typeof id === "string") {
+    markOffline(id);
+  }
+
+  res.json({ success: true });
+});
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log("DSM Backend running on port " + PORT);
