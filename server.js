@@ -5,6 +5,7 @@ const crypto = require("crypto");
 
 const app = express();
 app.use(express.json({ limit: "10kb" }));
+app.use(express.static("public"));
 
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
