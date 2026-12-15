@@ -1,14 +1,15 @@
 
 {
   "name": "dsm-walkie-backend",
-  "version": "1.0.0",
-  "description": "DSM Walkie Talkie Backend",
+  "version": "2.0.0",
+  "description": "DSM Secure Walkie Talkie Backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
     "express": "^4.21.2",
-    "livekit-server-sdk": "^2.9.6"
+    "livekit-server-sdk": "^2.9.6",
+    "@supabase/supabase-js": "^2.57.0"
   }
 }
