@@ -20,6 +20,12 @@ const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY;
 const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET;
 
 let sharedPassword = process.env.DSM_SHARED_PASSWORD;
+app.get("/config-check", (req, res) => {
+  res.json({
+    passwordConfigured: Boolean(sharedPassword),
+    backend: "DSM Walkie Talkie"
+  });
+});
 const ownerSecret = process.env.DSM_OWNER_SECRET;
 
 function safeEqual(a, b) {
