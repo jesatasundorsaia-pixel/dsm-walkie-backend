@@ -1,196 +1,293 @@
-<!doctype html>
-<html lang="bn">
+
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1424">
-  <title>DSM Walkie Talkie</title>
-  <style>
-    :root{color-scheme:dark;--bg:#081321;--panel:#101f32;--gold:#d8b66b;--muted:#9aabc0;--line:#263a52}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#172b43 0,#081321 55%);color:#f5f1e7;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
-    .app{width:min(100%,480px);background:rgba(13,27,44,.96);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 20px 70px #0008}
-    .brand{text-align:center;margin-bottom:22px}
-    .brand .mark{width:76px;height:76px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;color:var(--gold);font-weight:900;font-size:27px;letter-spacing:2px}
-    h1{font-size:25px;margin:0;color:var(--gold);letter-spacing:1px}
-    .sub{color:var(--muted);font-size:13px;margin-top:6px}
-    label{display:block;font-size:13px;color:#c8d3df;margin:14px 0 7px}
-    input{width:100%;padding:13px 14px;border-radius:11px;border:1px solid var(--line);background:#081321;color:white;font-size:16px;outline:none}
-    input:focus{border-color:var(--gold)}
-    button{border:0;border-radius:11px;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer}
-    button:disabled{opacity:.45;cursor:not-allowed}
-    .connect{width:100%;margin-top:16px;background:var(--gold);color:#172033}
-    .status{margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:13px;text-align:center;min-height:43px}
-    .talk{width:100%;height:150px;border-radius:18px;background:linear-gradient(145deg,#d8b66b,#9b7436);color:#171d28;font-size:20px;letter-spacing:1px;box-shadow:inset 0 2px 0 #fff6,0 8px 25px #0005;touch-action:none;user-select:none;-webkit-user-select:none}
-    .talk:active,.talk.active{transform:scale(.985);background:linear-gradient(145deg,#f0d18b,#b78a43)}
-    .hint{text-align:center;color:var(--muted);font-size:12px;line-height:1.6;margin:12px 0 0}
-    .row{display:flex;gap:10px;margin-top:12px}
-    .row button{flex:1;background:#20354c;color:#e9edf2}
-    .small{font-size:11px;color:#8193a8;text-align:center;margin-top:18px;line-height:1.5}
-  </style>
-</head>
-<body>
-<main class="app">
-  <header class="brand">
-    <div class="mark">DSM</div>
-    <h1>DSM WALKIE TALKIE</h1>
-    <div class="sub">DIGONTO SECURITY MISSION · PRIVATE VOICE</div>
-  </header>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DSM Walkie Talkie</title>
 
-  <label for="memberId">Member ID</label>
-  <input id="memberId" maxlength="30" autocomplete="username" placeholder="যেমন: DSM001">
-  <label for="room">Channel</label>
-  <input id="room" value="dsm-main" readonly>
-  <button class="connect" id="connectBtn">CONNECT TO DSM</button>
-
-  <div class="status" id="status" role="status">Disconnected · Connect করতে Member ID দিন</div>
-
-  <button class="talk" id="talkBtn" disabled>HOLD TO TALK</button>
-  <p class="hint">কথা বলার সময় বাটনটি চেপে ধরে রাখুন।<br>ছেড়ে দিলে মাইক্রোফোন বন্ধ হবে।</p>
-
-  <div class="row">
-    <button id="muteBtn" disabled>MIC MUTE</button>
-    <button id="disconnectBtn" disabled>DISCONNECT</button>
-  </div>
-  <div class="small">শুধু অনুমোদিত সদস্যদের সঙ্গে ব্যবহার করুন। প্রথমবার Microphone permission চাইলে Allow দিন।</div>
-</main>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b12;color:#fff;
+ font-family:Arial,sans-serif;min-height:100vh;
+ display:flex;justify-content:center;align-items:center;padding:20px
+}
+.container{
+ width:100%;max-width:440px;background:#111827;
+ border:1px solid #263449;border-radius:20px;
+ padding:28px;box-shadow:0 15px 50px #0008
+}
+h1{text-align:center;color:#60a5fa;margin:0}
+.sub{text-align:center;color:#94a3b8;margin:10px 0 25px}
+input{
+ width:100%;padding:14px;margin:8px 0;
+ background:#080b12;border:1px solid #334155;
+ border-radius:9px;color:white;font-size:15px
+}
+button{
+ width:100%;padding:14px;margin-top:10px;
+ border:0;border-radius:9px;background:#2563eb;
+ color:white;font-size:15px;font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#334155}
+.danger{background:#b91c1c}
+.ptt{background:#16a34a;height:100px;font-size:23px;
+ border-radius:50%;width:180px;margin:25px auto;display:block;
+ touch-action:none;user-select:none}
+#app,#auth{display:none}
+#message{text-align:center;color:#fbbf24;min-height:25px;margin:12px 0}
+.info{background:#080b12;border-radius:10px;padding:15px;color:#cbd5e1}
+.status{text-align:center;color:#4ade80;margin:12px}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>🎙 DSM WALKIE</h1>
+<p class="sub">Private Communication Network</p>
+
+<div id="auth">
+ <input id="name" placeholder="Your Name (Signup)">
+ <input id="email" type="email" placeholder="Email Address">
+ <input id="password" type="password" placeholder="Password">
+ <button onclick="signup()">Create Account</button>
+ <button class="secondary" onclick="login()">Login</button>
+</div>
+
+<div id="app">
+ <div class="info">
+  <div>Member: <b id="memberName">-</b></div>
+  <div>Role: <b id="memberRole">-</b></div>
+  <div>Status: <b id="memberStatus">-</b></div>
+ </div>
+
+ <p id="connection" class="status">Not connected</p>
+ <button id="connectBtn" onclick="connectWalkie()">Connect Walkie Talkie</button>
+ <button id="ptt" class="ptt" disabled>HOLD TO TALK</button>
+ <button class="danger" onclick="logout()">Logout</button>
+</div>
+
+<div id="message"></div>
+</div>
+
 <script>
-(() => {
-  const BACKEND = "https://dsm-walkie-backend.onrender.com";
-  const ROOM = "dsm-main";
-  const $ = id => document.getElementById(id);
-  let room = null;
-  let connected = false;
-  let muted = true;
-  let localTrack = null;
-  let isTalking = false;
+const SUPABASE_URL = "https://exiomfermvlqirltlrsk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Sm0f0buEsXESCViRc7vXpg_9lAqdVQH";
+const BACKEND_URL = "https://dsm-walkie-backend.onrender.com";
 
-  function status(message) { $("status").textContent = message; }
-  function setConnected(value) {
-    connected = value;
-    $("talkBtn").disabled = !value;
-    $("muteBtn").disabled = !value;
-    $("disconnectBtn").disabled = !value;
-    $("connectBtn").disabled = value;
-  }
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  async function connect() {
-    const memberId = $("memberId").value.trim();
-    if (!/^[a-zA-Z0-9_-]{3,30}$/.test(memberId)) {
-      status("সঠিক Member ID দিন (৩–৩০ অক্ষর)।");
-      return;
-    }
-    if (!window.LivekitClient) {
-      status("LiveKit SDK লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।");
-      return;
-    }
-    $("connectBtn").disabled = true;
-    status("Connecting…");
-    try {
-      const response = await fetch(BACKEND + "/token", {
-        method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({memberId, room: ROOM})
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Token request failed");
-      if (!data.token || !data.serverUrl) throw new Error("Backend response is incomplete");
+let session = null;
+let room = null;
+let microphoneTrack = null;
 
-      room = new LivekitClient.Room();
-      room.on(LivekitClient.RoomEvent.Connected, () => status("Connected as " + memberId));
-      room.on(LivekitClient.RoomEvent.Disconnected, () => {
-        setConnected(false);
-        status("Disconnected");
-      });
-      room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
-        if (track.kind === LivekitClient.Track.Kind.Audio) {
-          const element = track.attach();
-          element.autoplay = true;
-          document.body.appendChild(element);
-        }
-      });
-      await room.connect(data.serverUrl, data.token);
-      setConnected(true);
-      muted = true;
-      $("muteBtn").textContent = "MIC MUTED";
-      status("Connected · " + memberId + " · কথা বলতে HOLD TO TALK চাপুন");
-    } catch (error) {
-      console.error(error);
-      $("connectBtn").disabled = false;
-      status("Connection error: " + error.message);
-    }
-  }
+const $ = id => document.getElementById(id);
 
-  async function startTalking(event) {
-    if (event) event.preventDefault();
-    if (!connected || isTalking || !room) return;
-    try {
-      if (!localTrack) {
-        localTrack = await LivekitClient.createLocalAudioTrack();
-        await room.localParticipant.publishTrack(localTrack);
-      }
-      await localTrack.unmute();
-      isTalking = true;
-      $("talkBtn").classList.add("active");
-      $("talkBtn").textContent = "TRANSMITTING…";
-      status("আপনার মাইক্রোফোন চালু · কথা বলুন");
-    } catch (error) {
-      console.error(error);
-      status("Microphone error: " + error.message + " — browser permission Allow করুন।");
-    }
-  }
+function message(text){
+ $("message").textContent = text;
+}
 
-  async function stopTalking(event) {
-    if (event) event.preventDefault();
-    if (!localTrack || !isTalking) return;
-    await localTrack.mute();
-    isTalking = false;
-    $("talkBtn").classList.remove("active");
-    $("talkBtn").textContent = "HOLD TO TALK";
-    status("Connected · মাইক্রোফোন বন্ধ");
-  }
+function showAuth(){
+ $("auth").style.display = "block";
+ $("app").style.display = "none";
+}
 
-  async function disconnect() {
-    try {
-      if (room) await room.disconnect();
-      if (localTrack) {
-        localTrack.stop();
-        localTrack = null;
-      }
-    } finally {
-      room = null;
-      isTalking = false;
-      $("talkBtn").classList.remove("active");
-      $("talkBtn").textContent = "HOLD TO TALK";
-      setConnected(false);
-      $("connectBtn").disabled = false;
-      status("Disconnected");
-    }
-  }
+function showApp(){
+ $("auth").style.display = "none";
+ $("app").style.display = "block";
+}
 
-  $("connectBtn").addEventListener("click", connect);
-  $("talkBtn").addEventListener("pointerdown", startTalking);
-  $("talkBtn").addEventListener("pointerup", stopTalking);
-  $("talkBtn").addEventListener("pointercancel", stopTalking);
-  $("talkBtn").addEventListener("lostpointercapture", stopTalking);
-  $("muteBtn").addEventListener("click", async () => {
-    if (!localTrack) {
-      status("প্রথমে HOLD TO TALK একবার চাপুন।");
-      return;
-    }
-    if (muted) {
-      await localTrack.unmute();
-      muted = false;
-      $("muteBtn").textContent = "MIC ON";
-    } else {
-      await localTrack.mute();
-      muted = true;
-      $("muteBtn").textContent = "MIC MUTED";
-    }
+async function signup(){
+ const display_name = $("name").value.trim();
+ const email = $("email").value.trim();
+ const password = $("password").value;
+
+ if(!display_name || !email || password.length < 6){
+  return message("Name, email and minimum 6-character password required.");
+ }
+
+ message("Creating account...");
+
+ const {data,error} = await db.auth.signUp({
+  email,password,
+  options:{data:{display_name}}
+ });
+
+ if(error) return message(error.message);
+
+ if(!data.session){
+  message("Signup successful! Email confirmation লাগলে confirm করে Login করো.");
+ }else{
+  message("Account created. Checking approval...");
+  await loadUser();
+ }
+}
+
+async function login(){
+ const email = $("email").value.trim();
+ const password = $("password").value;
+
+ if(!email || !password) return message("Email and password required.");
+
+ message("Logging in...");
+
+ const {data,error} = await db.auth.signInWithPassword({
+  email,password
+ });
+
+ if(error) return message(error.message);
+
+ session = data.session;
+ await loadUser();
+}
+
+async function loadUser(){
+ const {data:{session:currentSession}} = await db.auth.getSession();
+ session = currentSession;
+
+ if(!session){
+  showAuth();
+  return;
+ }
+
+ const {data:profile,error} = await db
+  .from("profiles")
+  .select("display_name,role,status")
+  .eq("id",session.user.id)
+  .single();
+
+ if(error){
+  message("Profile error: "+error.message);
+  return;
+ }
+
+ showApp();
+
+ $("memberName").textContent =
+  profile.display_name || session.user.email;
+
+ $("memberRole").textContent = profile.role;
+ $("memberStatus").textContent = profile.status;
+
+ if(profile.status !== "approved"){
+  $("connection").textContent =
+   profile.status === "blocked"
+   ? "Your account is blocked."
+   : "Waiting for owner approval.";
+  $("connectBtn").disabled = true;
+  $("ptt").disabled = true;
+  message("Account is not approved yet.");
+ }else{
+  $("connectBtn").disabled = false;
+  message("Welcome to DSM Walkie Talkie!");
+ }
+}
+
+async function connectWalkie(){
+ if(!session) return message("Please login first.");
+
+ $("connectBtn").disabled = true;
+ message("Connecting...");
+
+ try{
+  const response = await fetch(BACKEND_URL+"/token",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+session.access_token
+   },
+   body:JSON.stringify({room:"dsm-main"})
   });
-  $("disconnectBtn").addEventListener("click", disconnect);
+
+  const result = await response.json();
+
+  if(!response.ok){
+   throw new Error(result.error || "Connection rejected");
+  }
+
+  room = new LivekitClient.Room();
+
+  room.on(LivekitClient.RoomEvent.Disconnected,()=>{
+   $("connection").textContent = "Disconnected";
+   $("ptt").disabled = true;
+   microphoneTrack = null;
+   $("connectBtn").disabled = false;
+  });
+
+  await room.connect(result.serverUrl,result.token);
+
+  microphoneTrack = await LivekitClient.createLocalAudioTrack();
+  await room.localParticipant.publishTrack(microphoneTrack);
+
+  await microphoneTrack.mute();
+
+  $("connection").textContent = "🟢 Connected to DSM Main Room";
+  $("ptt").disabled = false;
+  message("Connected! Hold the green button to talk.");
+
+ }catch(error){
+  message(error.message);
+  $("connectBtn").disabled = false;
+ }
+}
+
+async function startTalking(){
+ if(!microphoneTrack) return;
+ try{
+  await microphoneTrack.unmute();
+  $("ptt").textContent = "🔴 TRANSMITTING";
+ }catch(error){
+  message("Microphone error: "+error.message);
+ }
+}
+
+async function stopTalking(){
+ if(!microphoneTrack) return;
+ await microphoneTrack.mute();
+ $("ptt").textContent = "HOLD TO TALK";
+}
+
+const ptt = $("ptt");
+ptt.addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ startTalking();
+});
+ptt.addEventListener("pointerup",stopTalking);
+ptt.addEventListener("pointercancel",stopTalking);
+ptt.addEventListener("pointerleave",stopTalking);
+
+async function logout(){
+ if(room){
+  await room.disconnect();
+  room = null;
+ }
+ microphoneTrack = null;
+ await db.auth.signOut();
+ session = null;
+ showAuth();
+ message("Logged out.");
+}
+
+db.auth.onAuthStateChange((event,newSession)=>{
+ if(event === "SIGNED_OUT"){
+  session = null;
+  showAuth();
+ }
+});
+
+(async()=>{
+ const {data:{session:existingSession}} = await db.auth.getSession();
+ if(existingSession){
+  session = existingSession;
+  await loadUser();
+ }else{
+  showAuth();
+ }
 })();
 </script>
 </body>
