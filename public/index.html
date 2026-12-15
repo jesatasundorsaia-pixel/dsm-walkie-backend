@@ -4,90 +4,161 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
 <title>DSM Walkie Talkie</title>
 
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 
 <style>
+:root{
+ --gold:#d6ae55;
+ --gold2:#ffe2a0;
+ --black:#090909;
+ --panel:#151515;
+ --muted:#a99b7b;
+}
 *{box-sizing:border-box}
 body{
- margin:0;background:#080d18;color:white;
- font-family:Arial,sans-serif;padding:20px;
- min-height:100vh;display:flex;justify-content:center;align-items:center
+ margin:0;min-height:100vh;padding:22px;
+ display:flex;justify-content:center;align-items:center;
+ background:radial-gradient(ellipse at top,#29200e,#090909 65%);
+ color:#fff;font-family:Arial,sans-serif
 }
 .card{
- width:100%;max-width:440px;background:#131e30;
- padding:25px;border-radius:22px;border:1px solid #263a55
+ width:100%;max-width:470px;
+ background:linear-gradient(145deg,#191919,#0c0c0c);
+ border:1px solid #80652d;border-radius:22px;
+ padding:25px;box-shadow:0 15px 60px #000b
 }
-h1{text-align:center;color:#60a5fa}
-.sub{text-align:center;color:#94a3b8}
+.brand{text-align:center;margin-bottom:25px}
+.logo{
+ color:var(--gold2);font-size:31px;font-weight:900;
+ letter-spacing:4px;text-shadow:0 0 20px #b88a35
+}
+.sub{color:var(--muted);font-size:11px;letter-spacing:3px;margin-top:8px}
+h3{color:var(--gold2);font-size:15px}
 input{
- width:100%;padding:15px;background:#080d18;
- border:1px solid #334155;border-radius:10px;
- color:white;font-size:16px;margin:12px 0
+ width:100%;padding:15px;margin:8px 0;
+ background:#080808;border:1px solid #695326;
+ border-radius:10px;color:white;font-size:15px;outline:none
 }
+input:focus{border-color:var(--gold)}
 button{
- width:100%;padding:15px;border:0;border-radius:10px;
- background:#2563eb;color:white;font-weight:bold;
- font-size:16px;cursor:pointer;margin-top:12px
+ border:1px solid #a77e2f;border-radius:10px;
+ padding:14px;background:linear-gradient(135deg,#d8b45f,#98702b);
+ color:#100d07;font-weight:800;font-size:14px;
+ cursor:pointer
 }
-button:disabled{opacity:.5}
-.hidden{display:none}
-.panel{
- background:#080d18;padding:15px;border-radius:12px;margin-top:15px
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{width:100%;margin-top:12px}
+.darkbtn{
+ background:#201b10;color:var(--gold2);
+ border-color:#695326
 }
-.online{color:#4ade80}
+.danger{
+ background:#351313;color:#ff9c9c;border-color:#6b2929
+}
+.hidden{display:none!important}
+.section{
+ background:#0b0b0b;border:1px solid #41331a;
+ border-radius:13px;padding:15px;margin-top:15px
+}
+label{font-size:12px;color:var(--muted)}
+.suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.suggestions button{padding:9px 13px;font-size:12px}
+.stats{text-align:center;color:var(--gold2);font-size:12px}
+.count{font-size:36px;font-weight:900;color:var(--gold2);margin:7px}
 .member{
- display:flex;justify-content:space-between;
- padding:12px 5px;border-bottom:1px solid #263449
+ display:flex;align-items:center;justify-content:space-between;
+ padding:13px 3px;border-bottom:1px solid #292216;font-size:14px
 }
-.speaking{color:#4ade80;font-weight:bold}
-#talk{
- height:150px;width:150px;border-radius:50%;
- background:#16a34a;display:block;margin:25px auto;
- font-size:19px;touch-action:none;user-select:none
+.member:last-child{border:0}
+.member-status{font-size:11px;color:#8bd6a1}
+.speaking{color:#ff6565;font-weight:bold}
+.talk{
+ width:170px;height:170px;border-radius:50%;
+ display:block;margin:25px auto;
+ font-size:17px;letter-spacing:1px;
+ border:3px solid #f3d48c;
+ background:radial-gradient(circle,#e0bd68,#805c20);
+ box-shadow:0 0 30px #c99b3d55
 }
-#talk.active{background:#dc2626}
-#status{text-align:center;color:#fbbf24;margin:15px}
-#count{text-align:center;font-size:27px;color:#4ade80}
+.talk.active{
+ background:radial-gradient(circle,#ff7777,#941c1c);
+ color:white;box-shadow:0 0 30px #e33
+}
+#message{text-align:center;color:var(--gold2);font-size:13px;margin:15px 0;min-height:20px}
+#notice{color:#b9a779;text-align:center;font-size:12px}
+.row{display:flex;gap:8px}
+.row button{flex:1}
+.footer{text-align:center;color:#776b52;font-size:10px;margin-top:20px}
 </style>
 </head>
 
 <body>
 <div class="card">
 
-<h1>🎙 DSM WALKIE</h1>
-<p class="sub">Private Voice Communication</p>
-
-<div id="login">
- <input id="username" maxlength="20"
- placeholder="Enter Username (3-20 characters)">
- <button onclick="joinRoom()">JOIN ROOM</button>
+<div class="brand">
+ <div class="logo">DSM</div>
+ <div class="sub">PREMIUM WALKIE TALKIE</div>
 </div>
 
-<div id="main" class="hidden">
+<!-- LOGIN -->
+<div id="login">
+ <h3>✦ ENTER THE NETWORK</h3>
 
- <div class="panel">
-  <div id="count">0 Online</div>
-  <p class="sub">DSM MAIN ROOM</p>
+ <label>Choose Username</label>
+ <input id="username" maxlength="20" placeholder="Your username">
+
+ <div class="row">
+  <button class="darkbtn" onclick="suggestName()">✦ Random Name</button>
+  <button class="darkbtn" onclick="clearName()">Clear</button>
  </div>
 
- <div class="panel">
-  <b>Members in Room</b>
+ <div class="suggestions" id="suggestions"></div>
+
+ <label>Shared Room Password</label>
+ <input id="password" type="password" placeholder="Enter room password">
+
+ <button class="primary" onclick="joinRoom()">JOIN DSM ROOM →</button>
+ <p id="notice">Secure shared-password access</p>
+</div>
+
+<!-- ROOM -->
+<div id="roomUI" class="hidden">
+
+ <div class="section stats">
+  <div>DSM MAIN ROOM</div>
+  <div class="count" id="count">0</div>
+  <div>MEMBERS ONLINE</div>
+ </div>
+
+ <div class="section">
+  <h3>✦ ROOM MEMBERS</h3>
   <div id="members"></div>
  </div>
 
- <p id="status">Disconnected</p>
+ <div id="connection" class="stats" style="margin-top:18px">
+  Connecting...
+ </div>
 
- <button id="talk" disabled>HOLD TO TALK</button>
+ <button id="talk" class="talk" disabled>HOLD TO TALK</button>
 
- <button onclick="leaveRoom()" style="background:#b91c1c">
-  LEAVE ROOM
- </button>
+ <button class="primary danger" onclick="leaveRoom()">LEAVE ROOM</button>
 
+ <div class="section">
+  <h3>👑 OWNER CONTROL</h3>
+  <p style="font-size:12px;color:#aa9b7a">
+   Only the owner can change the shared room password.
+  </p>
+  <input id="ownerSecret" type="password" placeholder="Owner Secret">
+  <input id="newPassword" type="password" placeholder="New shared password (8+ characters)">
+  <button class="primary darkbtn" onclick="changePassword()">CHANGE ROOM PASSWORD</button>
+ </div>
 </div>
 
-<p id="message" style="text-align:center;color:#fbbf24"></p>
+<div id="message"></div>
+<div class="footer">DSM NETWORK · BLACK & GOLD EDITION</div>
 
 </div>
 
@@ -95,209 +166,240 @@ button:disabled{opacity:.5}
 const BACKEND = "https://dsm-walkie-backend.onrender.com";
 const ROOM_NAME = "dsm-main";
 
+const names = [
+ "Crow","Shadow","Ghost","Rider","Boss",
+ "Falcon","Hunter","Phantom","Wolf","Raven",
+ "Ninja","Storm","Blaze","Titan","Viper"
+];
+
 let room = null;
-let audioTrack = null;
-let talking = false;
+let mic = null;
+let isTalking = false;
 
 const $ = id => document.getElementById(id);
 
-function showMessage(text){
+function msg(text){
  $("message").textContent = text;
+}
+
+function suggestName(){
+ const name = names[Math.floor(Math.random()*names.length)] +
+  Math.floor(10+Math.random()*90);
+ $("username").value = name;
+}
+
+function clearName(){
+ $("username").value = "";
+}
+
+function makeSuggestions(){
+ const box = $("suggestions");
+ ["Crow","Boss","Shadow","Ghost","Rider"].forEach(name=>{
+  const button = document.createElement("button");
+  button.className = "darkbtn";
+  button.textContent = name;
+  button.onclick = ()=>{$("username").value=name};
+  box.appendChild(button);
+ });
+}
+
+makeSuggestions();
+
+async function joinRoom(){
+ const username = $("username").value.trim();
+ const password = $("password").value;
+
+ if(!/^[a-zA-Z0-9_-]{3,20}$/.test(username)){
+  return msg("Username: 3-20 letters, numbers, _ or -.");
+ }
+
+ if(!password) return msg("Enter the room password.");
+
+ if(!window.LivekitClient){
+  return msg("LiveKit SDK did not load. Refresh the page.");
+ }
+
+ msg("Connecting to DSM...");
+
+ try{
+  const response = await fetch(BACKEND+"/token",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({username,password,room:ROOM_NAME})
+  });
+
+  const data = await response.json();
+
+  if(!response.ok) throw new Error(data.error || "Login failed");
+
+  room = new LivekitClient.Room();
+
+  const events = LivekitClient.RoomEvent;
+
+  room.on(events.ParticipantConnected,()=>{
+   renderMembers();
+   msg("A member joined DSM.");
+  });
+
+  room.on(events.ParticipantDisconnected,participant=>{
+   renderMembers();
+   msg((participant.name || "A member")+" left DSM.");
+  });
+
+  room.on(events.ActiveSpeakersChanged,renderMembers);
+
+  room.on(events.TrackSubscribed,(track)=>{
+   if(track.kind === LivekitClient.Track.Kind.Audio){
+    const audio = track.attach();
+    audio.autoplay = true;
+    document.body.appendChild(audio);
+   }
+  });
+
+  room.on(events.TrackUnsubscribed,track=>{
+   track.detach().forEach(el=>el.remove());
+  });
+
+  await room.connect(data.serverUrl,data.token);
+
+  mic = await LivekitClient.createLocalAudioTrack();
+  await mic.mute();
+  await room.localParticipant.publishTrack(mic);
+
+  $("login").classList.add("hidden");
+  $("roomUI").classList.remove("hidden");
+  $("connection").textContent = "● CONNECTED TO DSM";
+  $("talk").disabled = false;
+
+  renderMembers();
+  msg("Welcome, "+username+"!");
+
+ }catch(error){
+  if(room){
+   await room.disconnect().catch(()=>{});
+   room = null;
+  }
+  msg(error.message);
+ }
 }
 
 function renderMembers(){
  if(!room) return;
 
- const participants = [
+ const people=[
   room.localParticipant,
   ...room.remoteParticipants.values()
  ];
 
- $("count").textContent =
-  participants.length + " Online";
-
- const speakers = new Set(
-  room.activeSpeakers.map(p => p.identity)
+ const active=new Set(
+  room.activeSpeakers.map(p=>p.identity)
  );
 
- $("members").innerHTML = "";
+ $("count").textContent=people.length;
+ $("members").innerHTML="";
 
- participants.forEach(p => {
-  const item = document.createElement("div");
-  item.className = "member";
+ people.forEach(p=>{
+  const line=document.createElement("div");
+  line.className="member";
 
-  const name = p.name || p.identity;
+  const name=document.createElement("span");
+  name.textContent=p.name || "Member";
 
-  const left = document.createElement("span");
-  left.textContent = name;
+  const status=document.createElement("span");
+  status.textContent=active.has(p.identity)
+   ? "● SPEAKING"
+   : "● ONLINE";
+  status.className=active.has(p.identity)
+   ? "speaking":"member-status";
 
-  const right = document.createElement("span");
-  right.textContent = speakers.has(p.identity)
-   ? "🔴 Speaking"
-   : "🟢 Online";
-
-  if(speakers.has(p.identity)){
-   right.className = "speaking";
-  }
-
-  item.append(left,right);
-  $("members").appendChild(item);
+  line.append(name,status);
+  $("members").appendChild(line);
  });
 }
 
-async function joinRoom(){
- const username = $("username").value.trim();
-
- if(!/^[a-zA-Z0-9_-]{3,20}$/.test(username)){
-  return showMessage("Username must be 3-20 characters.");
- }
-
- $("message").textContent = "Connecting...";
-
- try{
-  const response = await fetch(BACKEND + "/token",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({
-    username,
-    room:ROOM_NAME
-   })
-  });
-
-  const data = await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error || "Connection failed");
-  }
-
-  if(!window.LivekitClient){
-   throw new Error("LiveKit SDK failed to load. Refresh the page.");
-  }
-
-  room = new LivekitClient.Room();
-
-  room.on(
-   LivekitClient.RoomEvent.ParticipantConnected,
-   renderMembers
-  );
-
-  room.on(
-   LivekitClient.RoomEvent.ParticipantDisconnected,
-   renderMembers
-  );
-
-  room.on(
-   LivekitClient.RoomEvent.ActiveSpeakersChanged,
-   renderMembers
-  );
-
-  room.on(
-   LivekitClient.RoomEvent.Disconnected,
-   () => {
-    room = null;
-    audioTrack = null;
-    talking = false;
-    $("main").classList.add("hidden");
-    $("login").classList.remove("hidden");
-    $("status").textContent = "Disconnected";
-    $("talk").disabled = true;
-    $("talk").classList.remove("active");
-   }
-  );
-
-  await room.connect(data.serverUrl,data.token);
-
-  // Attach incoming audio
-  room.on(
-   LivekitClient.RoomEvent.TrackSubscribed,
-   (track,publication,participant) => {
-    if(track.kind === LivekitClient.Track.Kind.Audio){
-     const element = track.attach();
-     document.body.appendChild(element);
-    }
-   }
-  );
-
-  // Microphone starts muted
-  audioTrack = await LivekitClient.createLocalAudioTrack();
-  await audioTrack.mute();
-
-  await room.localParticipant.publishTrack(audioTrack);
-
-  $("login").classList.add("hidden");
-  $("main").classList.remove("hidden");
-  $("status").textContent = "🟢 Connected";
-  $("talk").disabled = false;
-
-  renderMembers();
-  showMessage("Welcome to DSM Walkie Talkie!");
-
- }catch(error){
-  showMessage(error.message);
-  if(room){
-   await room.disconnect();
-   room = null;
-  }
- }
-}
-
 async function startTalking(){
- if(!audioTrack || talking) return;
+ if(!mic || isTalking) return;
 
  try{
-  talking = true;
-  await audioTrack.unmute();
-  $("talk").textContent = "🔴 SPEAKING";
+  isTalking=true;
+  await mic.unmute();
+  $("talk").textContent="● SPEAKING";
   $("talk").classList.add("active");
  }catch(error){
-  talking = false;
-  showMessage("Microphone permission denied.");
+  isTalking=false;
+  msg("Microphone permission denied.");
  }
 }
 
 async function stopTalking(){
- if(!audioTrack || !talking) return;
+ if(!mic || !isTalking) return;
 
- talking = false;
- await audioTrack.mute();
-
- $("talk").textContent = "HOLD TO TALK";
+ isTalking=false;
+ await mic.mute();
+ $("talk").textContent="HOLD TO TALK";
  $("talk").classList.remove("active");
 }
 
-const talkButton = $("talk");
+const talk=$("talk");
 
-talkButton.addEventListener("pointerdown",e=>{
+talk.addEventListener("pointerdown",e=>{
  e.preventDefault();
  startTalking();
 });
-
-talkButton.addEventListener("pointerup",stopTalking);
-talkButton.addEventListener("pointercancel",stopTalking);
-talkButton.addEventListener("pointerleave",stopTalking);
+talk.addEventListener("pointerup",stopTalking);
+talk.addEventListener("pointercancel",stopTalking);
+talk.addEventListener("pointerleave",stopTalking);
+window.addEventListener("blur",stopTalking);
 
 async function leaveRoom(){
- if(audioTrack){
-  await audioTrack.stop();
-  audioTrack = null;
+ await stopTalking();
+
+ if(mic){
+  mic.stop();
+  mic=null;
  }
 
  if(room){
   await room.disconnect();
-  room = null;
+  room=null;
  }
 
- talking = false;
- $("main").classList.add("hidden");
+ $("roomUI").classList.add("hidden");
  $("login").classList.remove("hidden");
- $("status").textContent = "Disconnected";
- $("talk").disabled = true;
- $("talk").textContent = "HOLD TO TALK";
- $("talk").classList.remove("active");
- $("members").innerHTML = "";
- $("count").textContent = "0 Online";
+ $("members").innerHTML="";
+ $("count").textContent="0";
+ $("talk").disabled=true;
+ $("password").value="";
+ $("ownerSecret").value="";
+ $("newPassword").value="";
+ msg("You left the room.");
+}
 
- showMessage("You left the room.");
+async function changePassword(){
+ const ownerSecret=$("ownerSecret").value;
+ const newPassword=$("newPassword").value;
+
+ if(!ownerSecret) return msg("Enter Owner Secret.");
+ if(newPassword.length<8) return msg("New password must be at least 8 characters.");
+
+ try{
+  const response=await fetch(BACKEND+"/owner/change-password",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({ownerSecret,newPassword})
+  });
+
+  const data=await response.json();
+
+  if(!response.ok) throw new Error(data.error || "Change failed");
+
+  $("ownerSecret").value="";
+  $("newPassword").value="";
+  msg("Room password changed successfully!");
+
+ }catch(error){
+  msg(error.message);
+ }
 }
 </script>
 </body>
